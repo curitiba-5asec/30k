@@ -1,0 +1,328 @@
+
+<h2 class="sr-only">Controle de coletas e entregas semanal — status, horário previsto e executado por cliente</h2>
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+.wrap { padding: 1rem 0; }
+.top-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 12px; }
+.title { font-size: 18px; font-weight: 500; color: var(--color-text-primary); }
+.subtitle { font-size: 13px; color: var(--color-text-secondary); margin-top: 2px; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin-bottom: 1.5rem; }
+.stat { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 12px 14px; }
+.stat-label { font-size: 11px; color: var(--color-text-secondary); margin-bottom: 4px; }
+.stat-val { font-size: 20px; font-weight: 500; color: var(--color-text-primary); }
+.stat-val.ok { color: #1D9E75; }
+.stat-val.warn { color: #BA7517; }
+.stat-val.err { color: #E24B4A; }
+.stat-val.info { color: #378ADD; }
+.days-tabs { display: flex; gap: 6px; margin-bottom: 1.25rem; flex-wrap: wrap; }
+.day-btn { padding: 6px 13px; font-size: 13px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); background: var(--color-background-primary); color: var(--color-text-secondary); cursor: pointer; transition: all 0.15s; }
+.day-btn.active { background: #1D9E75; border-color: #1D9E75; color: #fff; font-weight: 500; }
+.day-btn:hover:not(.active) { background: var(--color-background-secondary); color: var(--color-text-primary); }
+.section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.section-title { font-size: 14px; font-weight: 500; color: var(--color-text-secondary); }
+.add-btn { padding: 5px 12px; font-size: 13px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); background: var(--color-background-primary); color: var(--color-text-secondary); cursor: pointer; }
+.add-btn:hover { background: var(--color-background-secondary); }
+.delivery-list { display: flex; flex-direction: column; gap: 8px; }
+.delivery-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 12px 14px; display: flex; align-items: flex-start; gap: 11px; }
+.delivery-card:hover { border-color: var(--color-border-secondary); }
+.delivery-card.type-coleta { border-left: 3px solid #378ADD; }
+.delivery-card.type-entrega { border-left: 3px solid #1D9E75; }
+.client-avatar { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 500; flex-shrink: 0; margin-top: 2px; }
+.delivery-info { flex: 1; min-width: 0; }
+.top-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 3px; }
+.client-name { font-size: 14px; font-weight: 500; color: var(--color-text-primary); }
+.type-badge { padding: 2px 8px; font-size: 11px; border-radius: 20px; font-weight: 500; flex-shrink: 0; }
+.type-coleta { background: #E6F1FB; color: #0C447C; }
+.type-entrega { background: #E1F5EE; color: #085041; }
+.client-addr { font-size: 12px; color: var(--color-text-secondary); margin-bottom: 6px; }
+.time-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.time-block { display: flex; align-items: center; gap: 5px; }
+.time-label { font-size: 11px; color: var(--color-text-secondary); }
+.time-val { font-size: 12px; font-weight: 500; color: var(--color-text-primary); }
+.time-exec { font-size: 12px; font-weight: 500; }
+.time-exec.ok { color: #1D9E75; }
+.time-exec.late { color: #E24B4A; }
+.time-exec.empty { color: var(--color-text-secondary); font-weight: 400; font-style: italic; }
+.time-input-inline { font-size: 12px; border: 0.5px solid var(--color-border-secondary); border-radius: 6px; padding: 2px 6px; background: var(--color-background-secondary); color: var(--color-text-primary); width: 76px; }
+.actions-col { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }
+.status-badge { padding: 4px 10px; font-size: 12px; border-radius: 20px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+.s-pendente { background: #FAEEDA; color: #633806; }
+.s-entregue { background: #EAF3DE; color: #27500A; }
+.s-coletado { background: #EAF3DE; color: #27500A; }
+.s-problema { background: #FCEBEB; color: #791F1F; }
+.delete-btn { font-size: 12px; border: none; background: none; color: var(--color-text-secondary); cursor: pointer; opacity: 0.45; border-radius: 6px; padding: 2px 6px; }
+.delete-btn:hover { opacity: 1; background: var(--color-background-secondary); }
+.modal-overlay { background: rgba(0,0,0,0.35); border-radius: var(--border-radius-lg); padding: 2rem 1rem; display: flex; align-items: center; justify-content: center; min-height: 300px; margin-bottom: 1rem; }
+.modal { background: var(--color-background-primary); border-radius: var(--border-radius-lg); border: 0.5px solid var(--color-border-secondary); padding: 1.5rem; width: 100%; max-width: 440px; }
+.modal h3 { font-size: 16px; font-weight: 500; margin-bottom: 1.25rem; color: var(--color-text-primary); }
+.field { margin-bottom: 11px; }
+.field label { display: block; font-size: 12px; color: var(--color-text-secondary); margin-bottom: 4px; }
+.field input, .field select { width: 100%; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 1.25rem; }
+.btn-primary { padding: 7px 18px; font-size: 13px; background: #1D9E75; border: none; border-radius: var(--border-radius-md); color: #fff; cursor: pointer; font-weight: 500; }
+.btn-primary:hover { background: #0F6E56; }
+.btn-cancel { padding: 7px 18px; font-size: 13px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); background: var(--color-background-primary); color: var(--color-text-secondary); cursor: pointer; }
+.empty { text-align: center; padding: 2.5rem 1rem; color: var(--color-text-secondary); font-size: 14px; border: 0.5px dashed var(--color-border-secondary); border-radius: var(--border-radius-lg); }
+.legend { display: flex; gap: 14px; margin-bottom: 1rem; flex-wrap: wrap; }
+.leg-item { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--color-text-secondary); }
+.leg-line { width: 16px; height: 3px; border-radius: 2px; }
+</style>
+
+<div class="wrap">
+  <div class="top-bar">
+    <div>
+      <div class="title">Controle de Coletas e Entregas</div>
+      <div class="subtitle" id="week-label"></div>
+    </div>
+    <button class="add-btn" onclick="openModal()">+ Nova tarefa</button>
+  </div>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="days-tabs" id="days-tabs"></div>
+
+  <div id="modal-area"></div>
+
+  <div class="section-head">
+    <span class="section-title" id="day-label-sec"></span>
+    <span style="font-size:12px;color:var(--color-text-secondary)" id="count-label"></span>
+  </div>
+
+  <div class="legend">
+    <div class="leg-item"><div class="leg-line" style="background:#378ADD"></div> Coleta</div>
+    <div class="leg-item"><div class="leg-line" style="background:#1D9E75"></div> Entrega</div>
+  </div>
+
+  <div class="delivery-list" id="delivery-list"></div>
+</div>
+
+<script>
+const DAYS = ['Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+const COLORS = [
+  {bg:'#E1F5EE',c:'#085041'},{bg:'#E6F1FB',c:'#0C447C'},{bg:'#FBEAF0',c:'#72243E'},
+  {bg:'#FAEEDA',c:'#633806'},{bg:'#EEEDFE',c:'#3C3489'},{bg:'#FAECE7',c:'#712B13'},
+  {bg:'#FCEBEB',c:'#791F1F'},{bg:'#EAF3DE',c:'#27500A'}
+];
+
+let activeDay = 0;
+let nextId = 20;
+
+const defaultData = {
+  0:[
+    {id:1,client:'Mercado Central',addr:'Rua das Flores, 123',type:'entrega',status:'entregue',horaPrev:'08:00',horaExec:'08:12'},
+    {id:2,client:'Padaria do Zé',addr:'Av. Brasil, 450',type:'entrega',status:'pendente',horaPrev:'09:30',horaExec:''},
+    {id:3,client:'Distribuidora Norte',addr:'Rodovia BR-116, km 4',type:'coleta',status:'pendente',horaPrev:'11:00',horaExec:''},
+  ],
+  1:[
+    {id:4,client:'Supermercado Bom Preço',addr:'Rua Marechal, 21',type:'entrega',status:'entregue',horaPrev:'08:30',horaExec:'08:45'},
+    {id:5,client:'Restaurante Sabor',addr:'Av. Cândido, 305',type:'coleta',status:'problema',horaPrev:'10:00',horaExec:'10:55'},
+  ],
+  2:[
+    {id:6,client:'Loja do João',addr:'Rua Tiradentes, 77',type:'entrega',status:'pendente',horaPrev:'09:00',horaExec:''},
+    {id:7,client:'Hortifruti Verde',addr:'Rua da Paz, 200',type:'coleta',status:'pendente',horaPrev:'10:30',horaExec:''},
+  ],
+  3:[
+    {id:8,client:'Farmácia Saúde',addr:'Rua XV, 890',type:'entrega',status:'entregue',horaPrev:'08:00',horaExec:'07:58'},
+  ],
+  4:[
+    {id:9,client:'Mercado Central',addr:'Rua das Flores, 123',type:'entrega',status:'pendente',horaPrev:'08:00',horaExec:''},
+    {id:10,client:'Pet Shop Amigo Fiel',addr:'Rua Bela, 55',type:'coleta',status:'pendente',horaPrev:'10:00',horaExec:''},
+  ],
+  5:[]
+};
+
+let deliveries = JSON.parse(JSON.stringify(defaultData));
+
+function initWeek(){
+  const today = new Date();
+  const day = today.getDay();
+  const monday = new Date(today);
+  monday.setDate(today.getDate() - (day===0?6:day-1));
+  const saturday = new Date(monday); saturday.setDate(monday.getDate()+5);
+  const fmt = d => d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'2-digit'});
+  document.getElementById('week-label').textContent = `Semana de ${fmt(monday)} a ${fmt(saturday)}`;
+}
+
+function toMin(t){ if(!t) return null; const [h,m]=t.split(':').map(Number); return h*60+m; }
+
+function timeDiff(prev, exec){
+  if(!prev||!exec) return null;
+  return toMin(exec)-toMin(prev);
+}
+
+function renderStats(){
+  let total=0,entregas=0,coletas=0,concluidos=0,problemas=0,atrasados=0;
+  for(let d=0;d<6;d++){
+    (deliveries[d]||[]).forEach(e=>{
+      total++;
+      if(e.type==='entrega') entregas++; else coletas++;
+      if(e.status==='entregue'||e.status==='coletado') concluidos++;
+      if(e.status==='problema') problemas++;
+      const diff = timeDiff(e.horaPrev, e.horaExec);
+      if(diff!==null && diff>0) atrasados++;
+    });
+  }
+  const pct = total ? Math.round(concluidos/total*100) : 0;
+  document.getElementById('stats').innerHTML = `
+    <div class="stat"><div class="stat-label">Total de tarefas</div><div class="stat-val">${total}</div></div>
+    <div class="stat"><div class="stat-label">Entregas</div><div class="stat-val ok">${entregas}</div></div>
+    <div class="stat"><div class="stat-label">Coletas</div><div class="stat-val info">${coletas}</div></div>
+    <div class="stat"><div class="stat-label">Concluídos</div><div class="stat-val ok">${concluidos}</div></div>
+    <div class="stat"><div class="stat-label">Problemas</div><div class="stat-val err">${problemas}</div></div>
+    <div class="stat"><div class="stat-label">Com atraso</div><div class="stat-val warn">${atrasados}</div></div>
+    <div class="stat"><div class="stat-label">Conclusão</div><div class="stat-val ok">${pct}%</div></div>
+  `;
+}
+
+function renderTabs(){
+  document.getElementById('days-tabs').innerHTML = DAYS.map((d,i)=>{
+    const cnt = (deliveries[i]||[]).length;
+    return `<button class="day-btn ${i===activeDay?'active':''}" onclick="switchDay(${i})">${d} <span style="opacity:0.7">(${cnt})</span></button>`;
+  }).join('');
+}
+
+function renderList(){
+  const list = deliveries[activeDay]||[];
+  const dayNames = ['segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
+  document.getElementById('day-label-sec').textContent = `Tarefas de ${dayNames[activeDay]}`;
+  document.getElementById('count-label').textContent = `${list.length} tarefa${list.length!==1?'s':''}`;
+
+  if(!list.length){
+    document.getElementById('delivery-list').innerHTML = `<div class="empty">Nenhuma tarefa programada para ${DAYS[activeDay].toLowerCase()}</div>`;
+    return;
+  }
+
+  document.getElementById('delivery-list').innerHTML = list.map(e=>{
+    const initials = e.client.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase();
+    const ci = e.id % COLORS.length;
+    const statusLabel = {entregue:'Entregue',coletado:'Coletado',pendente:'Pendente',problema:'Problema'}[e.status]||'Pendente';
+    const diff = timeDiff(e.horaPrev, e.horaExec);
+    let execClass = 'empty', execText = '—';
+    if(e.horaExec){
+      if(diff===null){ execClass=''; execText=e.horaExec; }
+      else if(diff<=0){ execClass='ok'; execText=`${e.horaExec} ✓`; }
+      else { execClass='late'; execText=`${e.horaExec} (+${diff}min)`; }
+    }
+    const typeLabel = e.type==='coleta'?'Coleta':'Entrega';
+    return `
+      <div class="delivery-card type-${e.type}">
+        <div class="client-avatar" style="background:${COLORS[ci].bg};color:${COLORS[ci].c}">${initials}</div>
+        <div class="delivery-info">
+          <div class="top-row">
+            <span class="client-name">${e.client}</span>
+            <span class="type-badge type-${e.type}">${typeLabel}</span>
+          </div>
+          <div class="client-addr">📍 ${e.addr}</div>
+          <div class="time-row">
+            <div class="time-block">
+              <span class="time-label">Previsto</span>
+              <span class="time-val">${e.horaPrev||'—'}</span>
+            </div>
+            <div class="time-block">
+              <span class="time-label">Executado</span>
+              <input class="time-input-inline" type="time" value="${e.horaExec}" onchange="setExec(${e.id},this.value)" title="Registrar horário executado" />
+            </div>
+            ${e.horaExec ? `<div class="time-block"><span class="time-exec ${execClass}">${execText}</span></div>` : ''}
+          </div>
+        </div>
+        <div class="actions-col">
+          <span class="status-badge s-${e.status}" onclick="cycleStatus(${e.id})" title="Clique para alterar status">${statusLabel}</span>
+          <button class="delete-btn" onclick="deleteItem(${e.id})" title="Remover">✕</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function setExec(id, val){
+  for(let d=0;d<6;d++){
+    const e=(deliveries[d]||[]).find(x=>x.id===id);
+    if(e){ e.horaExec=val; break; }
+  }
+  renderStats(); renderList();
+}
+
+function switchDay(i){ activeDay=i; renderTabs(); renderList(); }
+
+function cycleStatus(id){
+  for(let d=0;d<6;d++){
+    const e=(deliveries[d]||[]).find(x=>x.id===id);
+    if(e){
+      if(e.type==='entrega'){
+        const order=['pendente','entregue','problema'];
+        e.status=order[(order.indexOf(e.status)+1)%3];
+      } else {
+        const order=['pendente','coletado','problema'];
+        e.status=order[(order.indexOf(e.status)+1)%3];
+      }
+      break;
+    }
+  }
+  renderStats(); renderTabs(); renderList();
+}
+
+function deleteItem(id){
+  for(let d=0;d<6;d++) deliveries[d]=(deliveries[d]||[]).filter(x=>x.id!==id);
+  renderStats(); renderTabs(); renderList();
+}
+
+function openModal(){
+  document.getElementById('modal-area').innerHTML = `
+    <div class="modal-overlay">
+      <div class="modal">
+        <h3>Nova tarefa</h3>
+        <div class="field"><label>Tipo</label>
+          <select id="m-type">
+            <option value="entrega">Entrega</option>
+            <option value="coleta">Coleta</option>
+          </select>
+        </div>
+        <div class="field"><label>Cliente</label><input type="text" id="m-client" placeholder="Nome do cliente" /></div>
+        <div class="field"><label>Endereço</label><input type="text" id="m-addr" placeholder="Rua, número" /></div>
+        <div class="field"><label>Dia da semana</label>
+          <select id="m-day">${DAYS.map((d,i)=>`<option value="${i}" ${i===activeDay?'selected':''}>${d}</option>`).join('')}</select>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>Horário previsto</label><input type="time" id="m-prev" /></div>
+          <div class="field"><label>Horário executado</label><input type="time" id="m-exec" /></div>
+        </div>
+        <div class="field"><label>Status</label>
+          <select id="m-status">
+            <option value="pendente">Pendente</option>
+            <option value="entregue">Entregue</option>
+            <option value="coletado">Coletado</option>
+            <option value="problema">Problema</option>
+          </select>
+        </div>
+        <div class="modal-actions">
+          <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+          <button class="btn-primary" onclick="saveItem()">Salvar</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function closeModal(){ document.getElementById('modal-area').innerHTML=''; }
+
+function saveItem(){
+  const client=document.getElementById('m-client').value.trim();
+  const addr=document.getElementById('m-addr').value.trim();
+  if(!client){ alert('Informe o nome do cliente'); return; }
+  if(!addr){ alert('Informe o endereço'); return; }
+  const day=parseInt(document.getElementById('m-day').value);
+  if(!deliveries[day]) deliveries[day]=[];
+  deliveries[day].push({
+    id:nextId++,
+    client,addr,
+    type:document.getElementById('m-type').value,
+    status:document.getElementById('m-status').value,
+    horaPrev:document.getElementById('m-prev').value,
+    horaExec:document.getElementById('m-exec').value,
+  });
+  activeDay=day;
+  closeModal(); renderStats(); renderTabs(); renderList();
+}
+
+initWeek(); renderStats(); renderTabs(); renderList();
+</script>
